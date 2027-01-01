@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farm2House — Farmer</title>
+<meta name="description" content="Farm2House — direct farmer to customer selling platform.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f7f4ea;color:#1d2b1f}
+a{color:inherit}button{font:inherit;cursor:pointer}
+:root{--green:#1e7a3c;--dark:#0f4d26;--lime:#7ac74f;--cream:#fffdf4;--line:#e3ddc8;--muted:#68756a;--amber:#f2a81d;--red:#c0392b}
+header{position:sticky;top:0;z-index:40;background:rgba(255,253,244,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:auto;padding:12px 18px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px;color:var(--dark)}
+.logo .mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--green),var(--lime));display:grid;place-items:center;font-size:23px}
+.logo small{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+nav.top{display:flex;gap:8px}nav.top button,.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-weight:700;color:#40513f}
+nav.top button.active,.chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+main{max-width:1180px;margin:auto;padding:22px 18px 110px}
+.hero{border-radius:28px;padding:38px 30px;color:#fff;background:radial-gradient(circle at 85% 15%,rgba(255,220,120,.55),transparent 34%),linear-gradient(120deg,#0f4d26,#1e7a3c 58%,#69a83e);box-shadow:0 18px 40px rgba(15,77,38,.22)}
+.hero h1{font-size:clamp(32px,5.4vw,56px);line-height:1.03;margin:8px 0 12px;max-width:720px}
+.hero p{max-width:640px;color:#eaf6df;font-size:17px;line-height:1.55}
+.eyebrow{font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:#ffe49a}
+.heroStats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.heroStats span{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);padding:9px 13px;border-radius:999px;font-weight:800;font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 14px}.toolbar input[type=search]{flex:1;min-width:210px}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:#fff;font:inherit;color:#1d2b1f}
+.toolbar select{width:auto}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px}
+.card{background:var(--cream);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 7px 22px rgba(60,70,40,.07)}
+.thumb{height:138px;display:grid;place-items:center;font-size:72px;background:linear-gradient(135deg,#eaf5d8,#fff3cf)}
+.cardBody{padding:16px}.cardBody h3{margin:0 0 3px;font-size:18px}.tamil{color:var(--muted);font-size:13px}
+.meta{color:var(--muted);font-size:13px;line-height:1.5;margin:9px 0}
+.priceRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.price{font-size:21px;font-weight:900;color:var(--dark)}.price small{font-size:12px;color:var(--muted)}
+.btn{border:0;border-radius:13px;padding:11px 17px;font-weight:900;background:var(--green);color:#fff}
+.btn:hover{background:var(--dark)}.btn.secondary{background:#eef4df;color:var(--dark)}.btn.warn{background:#fff1e5;color:#9a4b00}.btn.danger{background:#fdecea;color:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;padding:4px 9px;border-radius:999px;background:#e8f4dc;color:var(--dark);font-size:11px;font-weight:900}
+.badge.low{background:#fdecea;color:var(--red)}.badge.status{background:#e7eefc;color:#2451a6}
+.qty{display:inline-flex;align-items:center;gap:9px;background:#eef4df;border-radius:999px;padding:4px}
+.qty button{width:32px;height:32px;border:0;border-radius:50%;background:#fff;font-weight:900;color:var(--dark)}
+.drawerWrap{position:fixed;inset:0;background:rgba(20,35,22,.48);z-index:60;display:none}
+.drawerWrap.open{display:block}.drawer{position:absolute;right:0;top:0;height:100%;width:min(430px,94vw);background:#fffdf4;padding:22px;overflow:auto}
+.drawerHead{display:flex;justify-content:space-between;align-items:center}.iconBtn{border:0;background:#eef4df;width:38px;height:38px;border-radius:50%;font-weight:900}
+.cartItem{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cartItem .emo{font-size:34px}
+.totals{margin:18px 0;line-height:2}.totals div{display:flex;justify-content:space-between}.totals .grand{font-size:20px;font-weight:900;color:var(--dark)}
+.panel{background:var(--cream);border:1px solid var(--line);border-radius:24px;padding:24px;margin:18px 0}
+.formGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.formGrid .full{grid-column:1/-1}label{font-weight:800;font-size:13px;display:block;margin-bottom:6px}
+.view{display:none}.view.active{display:block}
+.orderCard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:19px;margin:15px 0}
+.timeline{display:flex;flex-wrap:wrap;gap:0;margin:18px 0}.step{flex:1;min-width:105px;text-align:center;position:relative;padding-top:24px;font-size:12px;font-weight:800;color:#9aa39a}
+.step:before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:#d8dccf;z-index:1}
+.step:after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:#d8dccf}
+.step:first-child:after{display:none}.step.done{color:var(--dark)}.step.done:before,.step.done:after{background:var(--green)}
+.empty{text-align:center;padding:55px 20px;color:var(--muted)}.empty .big{font-size:58px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin:20px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}.stat small{color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.06em}.stat b{display:block;font-size:30px;color:var(--dark);margin-top:6px}
+.tableWrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:640px}th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions .btn{padding:9px 13px}
+.modalWrap{position:fixed;inset:0;background:rgba(20,35,22,.5);z-index:70;display:none;place-items:center;padding:16px}.modalWrap.open{display:grid}
+.modal{background:#fffdf4;border-radius:24px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px}
+#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#173d22;color:#fff;padding:13px 19px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.bottomNav{display:none}
+.barRow{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.bar{height:13px;background:#e9e4cf;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--lime))}
+@media(max-width:720px){nav.top{display:none}.hero{padding:28px 21px}.formGrid{grid-template-columns:1fr}.grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}.thumb{height:105px;font-size:54px}.cardBody{padding:13px}
+.bottomNav{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#173d22;border-radius:20px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.bottomNav button{flex:1;border:0;background:transparent;color:#dcebdc;padding:10px 4px;border-radius:14px;font-weight:900;font-size:12px}
+.bottomNav button.active{background:#fff;color:var(--dark)}main{padding-bottom:105px}.barRow{grid-template-columns:105px 1fr 70px}}
+</style>
+</head>
+<body>
+
+<header><div class="hwrap">
+ <div class="logo"><span class="mark">👨‍🌾</span><span>Farm2House<small>Farmer Website</small></span></div>
+ <nav class="top">
+  <button data-nav="dashboard" class="active" onclick="showView('dashboard')">📊 Dashboard</button>
+  <button data-nav="products" onclick="showView('products')">🥬 My Products</button>
+  <button data-nav="orders" onclick="showView('orders')">📦 Orders <span id="newOrderCount"></span></button>
+  <button data-nav="reports" onclick="showView('reports')">📈 Reports</button>
+ </nav>
+</div></header>
+<main>
+ <section id="view-dashboard" class="view active">
+  <div class="hero"><div class="eyebrow">Farmer dashboard</div>
+   <h1>Vanakkam, Farmer! 🌾</h1>
+   <p>Manage your produce, confirm customer orders, track earnings and stock — all in one place.</p>
+   <div class="heroStats"><span id="heroOrders">📦 Orders update live</span><span>🤝 Direct to customer</span></div>
+  </div>
+  <div class="stats" id="dashStats"></div>
+  <div class="panel"><h2>⚠️ Low stock alerts</h2><div id="lowStock"></div></div>
+  <div class="panel"><h2>🆕 Latest orders</h2><div id="latestOrders"></div></div>
+ </section>
+
+ <section id="view-products" class="view">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+   <h2>My Products</h2><button class="btn" onclick="openProductForm()">+ Add Product</button></div>
+  <div class="grid" id="farmerProducts"></div>
+ </section>
+
+ <section id="view-orders" class="view"><h2>Incoming Orders</h2>
+  <div class="chips" id="orderChips"></div><div id="farmerOrders"></div>
+ </section>
+
+ <section id="view-reports" class="view"><h2>📈 Reports</h2>
+  <div class="panel">
+   <div class="chips" id="reportPresets">
+    <button class="chip" data-preset="today" onclick="setPreset('today')">Today</button>
+    <button class="chip" data-preset="yesterday" onclick="setPreset('yesterday')">Yesterday</button>
+    <button class="chip" data-preset="week" onclick="setPreset('week')">Last 7 days</button>
+    <button class="chip" data-preset="month" onclick="setPreset('month')">This month</button>
+   </div>
+   <div class="formGrid">
+    <div><label>Or pick a date</label><input type="date" id="reportDate" onchange="setReportDate(this.value)"></div>
+    <div style="align-self:end"><button class="btn secondary" onclick="downloadCSV()">⬇ Download CSV Report</button></div>
+   </div>
+   <p class="meta" id="reportRangeLabel"></p>
+  </div>
+  <div class="stats" id="reportStats"></div>
+  <div class="panel"><h3>Orders in this period</h3><div id="reportOrders"></div></div>
+  <div class="panel"><h3>Product-wise sold</h3><div id="reportSold"></div></div>
+  <div class="panel"><h3>Stock report</h3><div class="tableWrap" id="reportStock"></div></div>
+ </section>
+</main>
+
+<div class="modalWrap" id="productModal" onclick="if(event.target===this)closeProductForm()">
+ <div class="modal"><div class="drawerHead"><h2 id="productFormTitle">Add Product</h2>
+ <button class="iconBtn" onclick="closeProductForm()">✕</button></div>
+ <form onsubmit="saveProduct(event)"><input type="hidden" id="pfId">
+  <div class="formGrid">
+   <div><label>Product name *</label><input id="pfName" required maxlength="80"></div>
+   <div><label>Tamil name</label><input id="pfTamil" maxlength="60"></div>
+   <div><label>Category</label><select id="pfCategory"><option>Vegetables</option><option>Fruits</option><option>Grains</option><option>Dairy</option><option>Others</option></select></div>
+   <div><label>Emoji</label><input id="pfEmoji" maxlength="4" placeholder="🥬"></div>
+   <div><label>Price (₹) *</label><input id="pfPrice" type="number" min="1" required></div>
+   <div><label>Unit</label><select id="pfUnit"><option>kg</option><option>dozen</option><option>litre</option><option>piece</option><option>bunch</option></select></div>
+   <div><label>Stock *</label><input id="pfStock" type="number" min="0" required></div>
+   <div><label>Farmer name</label><input id="pfFarmer" maxlength="60"></div>
+   <div><label>Village</label><input id="pfVillage" maxlength="60"></div>
+   <div><label>Freshness</label><input id="pfFreshness" maxlength="60" placeholder="Harvested today"></div>
+   <div class="full"><label>Description</label><textarea id="pfDesc" rows="3" maxlength="300"></textarea></div>
+  </div>
+  <button class="btn" style="width:100%;margin-top:16px">Save Product</button>
+ </form></div>
+</div>
+<nav class="bottomNav">
+ <button data-nav="dashboard" class="active" onclick="showView('dashboard')">📊<br>Dashboard</button>
+ <button data-nav="products" onclick="showView('products')">🥬<br>Products</button>
+ <button data-nav="orders" onclick="showView('orders')">📦<br>Orders</button>
+ <button data-nav="reports" onclick="showView('reports')">📈<br>Reports</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+
+const F2H_KEYS={products:'f2h_products',orders:'f2h_orders',cart:'f2h_cart'};
+const F2H_SEED=[
+{id:1,name:'Country Tomato',tamil:'நாட்டு தக்காளி',price:40,unit:'kg',stock:60,category:'Vegetables',farmer:'Murugan',village:'Kinathukadavu',emoji:'🍅',freshness:'Harvested today morning',desc:'Tangy, juicy country tomatoes for rasam, sambar and curries.'},
+{id:2,name:'Small Onion (Sambar Onion)',tamil:'சின்ன வெங்காயம்',price:65,unit:'kg',stock:80,category:'Vegetables',farmer:'Murugan',village:'Kinathukadavu',emoji:'🧅',freshness:'Cured & ready',desc:'Sweet, pungent small onions — the soul of a good sambar.'},
+{id:3,name:'Ooty Carrot',tamil:'கேரட்',price:55,unit:'kg',stock:45,category:'Vegetables',farmer:'Selvi',village:'Mettupalayam',emoji:'🥕',freshness:'Harvested yesterday',desc:'Crunchy, sweet hill carrots. Great raw, juiced or in poriyal.'},
+{id:4,name:'Violet Brinjal',tamil:'கத்திரிக்காய்',price:45,unit:'kg',stock:38,category:'Vegetables',farmer:'Ramasamy',village:'Pollachi',emoji:'🍆',freshness:'Harvested today morning',desc:'Glossy violet brinjals with soft flesh — ennai kathirikkai special.'},
+{id:5,name:'Palak Greens Bunch',tamil:'பசலைக் கீரை',price:20,unit:'bunch',stock:50,category:'Vegetables',farmer:'Selvi',village:'Mettupalayam',emoji:'🥬',freshness:'Cut today morning',desc:'Fresh palak bunches, cut the same morning.'},
+{id:6,name:'Robusta Banana',tamil:'வாழைப்பழம்',price:60,unit:'dozen',stock:40,category:'Fruits',farmer:'Karthik',village:'Thondamuthur',emoji:'🍌',freshness:'Ripened naturally',desc:'Naturally ripened in hay — no carbide.'},
+{id:7,name:'Alphonso Mango',tamil:'மாம்பழம்',price:320,unit:'kg',stock:25,category:'Fruits',farmer:'Karthik',village:'Thondamuthur',emoji:'🥭',freshness:'Tree-ripened',desc:'Fragrant, fibreless Alphonso. Season special, limited stock.'},
+{id:8,name:'Ponni Rice',tamil:'பொன்னி அரிசி',price:62,unit:'kg',stock:200,category:'Grains',farmer:'Ramasamy',village:'Pollachi',emoji:'🌾',freshness:'New harvest',desc:'Single-polished ponni rice from our own paddy.'},
+{id:9,name:'Fresh Cow Milk',tamil:'பசும் பால்',price:55,unit:'litre',stock:30,category:'Dairy',farmer:'Lakshmi',village:'Sulur',emoji:'🥛',freshness:'Milked this morning',desc:'Thick, creamy cow milk. Boil before use.'},
+{id:10,name:'Country Eggs',tamil:'நாட்டு முட்டை',price:120,unit:'dozen',stock:35,category:'Dairy',farmer:'Lakshmi',village:'Sulur',emoji:'🥚',freshness:'Collected daily',desc:'Free-range country hen eggs with deep yellow yolks.'},
+{id:11,name:'Tender Coconut',tamil:'இளநீர்',price:45,unit:'piece',stock:70,category:'Others',farmer:'Murugan',village:'Kinathukadavu',emoji:'🥥',freshness:'Cut fresh daily',desc:"Sweet tender coconuts full of water — Pollachi's pride."},
+{id:12,name:'Turmeric Fingers',tamil:'மஞ்சள்',price:180,unit:'kg',stock:20,category:'Others',farmer:'Selvi',village:'Mettupalayam',emoji:'🌿',freshness:'Sun-dried',desc:'High-curcumin turmeric, boiled and sun-dried traditionally.'}];
+const STATUS_FLOW=['placed','confirmed','packed','out_for_delivery','delivered'];
+const STATUS_LABEL={placed:'Placed',confirmed:'Confirmed by Farmer',packed:'Packed',out_for_delivery:'Out for Delivery',delivered:'Delivered',cancelled:'Cancelled'};
+function loadJSON(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
+function saveJSON(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function getProducts(){let p=loadJSON(F2H_KEYS.products,null);if(!Array.isArray(p)||!p.length){p=JSON.parse(JSON.stringify(F2H_SEED));saveJSON(F2H_KEYS.products,p)}return p}
+function saveProducts(p){saveJSON(F2H_KEYS.products,p)}
+function getOrders(){const o=loadJSON(F2H_KEYS.orders,[]);return Array.isArray(o)?o:[]}
+function saveOrders(o){saveJSON(F2H_KEYS.orders,o)}
+function getCart(){const c=loadJSON(F2H_KEYS.cart,{});return c&&typeof c==='object'?c:{}}
+function saveCart(c){saveJSON(F2H_KEYS.cart,c)}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function orderCode(){return 'F2H-'+Math.floor(1000+Math.random()*9000)}
+let toastTimer=null;
+function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+window.addEventListener('storage',e=>{if(Object.values(F2H_KEYS).includes(e.key)&&typeof window.renderAll==='function')window.renderAll()});
+
+
+let orderFilter='all';
+let reportRange=null; // {from:Date,to:Date,label}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+ document.getElementById('view-'+v).classList.add('active');
+ document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===v));
+ window.scrollTo({top:0,behavior:'smooth'});renderAll()}
+function startOfDay(d){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function endOfDay(d){const x=new Date(d);x.setHours(23,59,59,999);return x}
+function fmtDate(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function renderDashboard(){const products=getProducts(),orders=getOrders();
+ const active=orders.filter(o=>['placed','confirmed','packed','out_for_delivery'].includes(o.status));
+ const delivered=orders.filter(o=>o.status==='delivered');
+ const earnings=delivered.reduce((s,o)=>s+o.total,0);
+ const low=products.filter(p=>p.stock<=20);
+ document.getElementById('dashStats').innerHTML=
+  stat('🥬 Products',products.length)+stat('📦 Total orders',orders.length)
+  +stat('🆕 Needs action',active.length)+stat('💰 Delivered earnings',money(earnings))
+  +stat('⚠️ Low stock items',low.length);
+ document.getElementById('newOrderCount').textContent=active.length?'('+active.length+')':'';
+ document.getElementById('heroOrders').textContent='📦 '+active.length+' order(s) need action';
+ document.getElementById('lowStock').innerHTML=low.length?low.map(p=>
+  '<p>'+esc(p.emoji||'🌿')+' <b>'+esc(p.name)+'</b> — only <b>'+p.stock+' '+esc(p.unit)+'</b> left</p>').join('')
+  :'<p style="color:var(--muted)">All products have healthy stock ✅</p>';
+ const latest=orders.slice(0,5);
+ document.getElementById('latestOrders').innerHTML=latest.length?latest.map(orderSummaryHTML).join('')
+  :'<div class="empty"><div class="big">📦</div><h3>No orders yet</h3><p>Customer orders will appear here automatically.</p></div>'}
+function stat(label,val){return '<div class="stat"><small>'+label+'</small><b>'+val+'</b></div>'}
+function orderSummaryHTML(o){return '<p><b>'+esc(o.orderCode)+'</b> • '+esc(o.customerName)+' • '
+ +o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')+' • <b>'+money(o.total)+'</b> '
+ +'<span class="badge status">'+STATUS_LABEL[o.status]+'</span></p>'}
+function renderFarmerProducts(){const products=getProducts();
+ document.getElementById('farmerProducts').innerHTML=products.length?products.map(p=>
+ '<article class="card"><div class="thumb">'+esc(p.emoji||'🌿')+'</div><div class="cardBody">'
+ +'<span class="badge">'+esc(p.category)+'</span> '+(p.stock<=20?'<span class="badge low">Low stock</span>':'')
+ +'<h3>'+esc(p.name)+'</h3><div class="tamil">'+esc(p.tamil||'')+'</div>'
+ +'<div class="meta">👨‍🌾 '+esc(p.farmer)+' • '+esc(p.village)+'<br>Stock: <b>'+p.stock+' '+esc(p.unit)+'</b></div>'
+ +'<div class="priceRow"><div class="price">'+money(p.price)+' <small>/ '+esc(p.unit)+'</small></div>'
+ +'<span class="qty"><button onclick="adjustStock('+p.id+',-1)">−</button><b>'+p.stock+'</b><button onclick="adjustStock('+p.id+',1)">+</button></span></div>'
+ +'<div class="actions"><button class="btn secondary" onclick="openProductForm('+p.id+')">✏️ Edit</button>'
+ +'<button class="btn danger" onclick="deleteProduct('+p.id+')">🗑 Delete</button></div>'
+ +'</div></article>').join('')
+ :'<div class="empty" style="grid-column:1/-1"><div class="big">🥬</div><h3>No products</h3><p>Add your first product.</p></div>'}
+function adjustStock(id,delta){const products=getProducts();const p=products.find(x=>x.id===id);if(!p)return;
+ p.stock=Math.max(0,p.stock+delta);saveProducts(products);renderAll();toast(p.name+' stock: '+p.stock+' '+p.unit)}
+function openProductForm(id){const p=id?getProducts().find(x=>x.id===id):null;
+ document.getElementById('productFormTitle').textContent=p?'Edit Product':'Add Product';
+ const set=(k,v)=>document.getElementById(k).value=v==null?'':v;
+ set('pfId',p?p.id:'');set('pfName',p?p.name:'');set('pfTamil',p?p.tamil:'');
+ set('pfCategory',p?p.category:'Vegetables');set('pfEmoji',p?p.emoji:'🥬');
+ set('pfPrice',p?p.price:'');set('pfUnit',p?p.unit:'kg');set('pfStock',p?p.stock:'');
+ set('pfFarmer',p?p.farmer:'');set('pfVillage',p?p.village:'');
+ set('pfFreshness',p?p.freshness:'Harvested today');set('pfDesc',p?p.desc:'');
+ document.getElementById('productModal').classList.add('open')}
+function closeProductForm(){document.getElementById('productModal').classList.remove('open')}
+function saveProduct(ev){ev.preventDefault();const products=getProducts();
+ const id=document.getElementById('pfId').value;
+ const data={name:document.getElementById('pfName').value.trim(),
+  tamil:document.getElementById('pfTamil').value.trim(),
+  category:document.getElementById('pfCategory').value,
+  emoji:document.getElementById('pfEmoji').value.trim()||'🌿',
+  price:Math.max(1,Number(document.getElementById('pfPrice').value)||1),
+  unit:document.getElementById('pfUnit').value,
+  stock:Math.max(0,Number(document.getElementById('pfStock').value)||0),
+  farmer:document.getElementById('pfFarmer').value.trim()||'Farmer',
+  village:document.getElementById('pfVillage').value.trim(),
+  freshness:document.getElementById('pfFreshness').value.trim(),
+  desc:document.getElementById('pfDesc').value.trim()};
+ if(!data.name)return toast('Enter product name');
+ if(id){const p=products.find(x=>x.id==id);Object.assign(p,data);toast('Product updated ✅')}
+ else{data.id=Date.now();products.unshift(data);toast('Product added — live on customer site ✅')}
+ saveProducts(products);closeProductForm();renderAll()}
+function deleteProduct(id){const products=getProducts();const p=products.find(x=>x.id===id);
+ if(!confirm('Delete '+(p?p.name:'product')+'?'))return;
+ saveProducts(products.filter(x=>x.id!==id));renderAll();toast('Product deleted')}
+const ORDER_FILTERS=[['all','All'],['placed','New'],['active','In Progress'],['delivered','Delivered'],['cancelled','Cancelled']];
+function renderOrderChips(){document.getElementById('orderChips').innerHTML=ORDER_FILTERS.map(([k,l])=>
+ '<button class="chip '+(orderFilter===k?'active':'')+'" onclick="orderFilter=\''+k+'\';renderFarmerOrders()">'+l+'</button>').join('')}
+function nextActionLabel(s){return{placed:'✅ Confirm Order',confirmed:'📦 Mark as Packed',packed:'🚚 Out for Delivery',out_for_delivery:'🎉 Mark Delivered'}[s]}
+function renderFarmerOrders(){renderOrderChips();let orders=getOrders();
+ if(orderFilter==='placed')orders=orders.filter(o=>o.status==='placed');
+ if(orderFilter==='active')orders=orders.filter(o=>['confirmed','packed','out_for_delivery'].includes(o.status));
+ if(orderFilter==='delivered')orders=orders.filter(o=>o.status==='delivered');
+ if(orderFilter==='cancelled')orders=orders.filter(o=>o.status==='cancelled');
+ const box=document.getElementById('farmerOrders');
+ if(!orders.length){box.innerHTML='<div class="empty"><div class="big">📦</div><h3>No orders here</h3><p>Customer orders will appear automatically.</p></div>';return}
+ box.innerHTML=orders.map(o=>'<article class="orderCard">'
+  +'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>'+esc(o.orderCode)+'</b>'
+  +'<span class="badge status">'+STATUS_LABEL[o.status]+'</span></div>'
+  +'<div class="meta">👤 '+esc(o.customerName)+' • 📞 '+esc(o.phone)+'<br>🏠 '+esc(o.address)
+  +'<br>🕐 '+esc(o.slot)+' • '+esc(o.payment)+' • '+new Date(o.createdAt).toLocaleString('en-IN')+'</div>'
+  +'<div>'+o.items.map(i=>'• '+esc(i.name)+' × '+i.qty+' '+esc(i.unit)+' — '+money(i.price*i.qty)).join('<br>')+'</div>'
+  +'<div style="display:flex;justify-content:space-between;margin-top:10px"><span>Delivery '+(o.deliveryFee?money(o.deliveryFee):'FREE')+'</span><b style="font-size:19px">'+money(o.total)+'</b></div>'
+  +'<div class="actions">'
+  +(nextActionLabel(o.status)?'<button class="btn" onclick="advanceOrder(\''+o.orderCode+'\')">'+nextActionLabel(o.status)+'</button>':'')
+  +((o.status==='placed'||o.status==='confirmed')?'<button class="btn danger" onclick="cancelFarmerOrder(\''+o.orderCode+'\')">Cancel</button>':'')
+  +'</div></article>').join('')}
+function advanceOrder(code){const orders=getOrders();const o=orders.find(x=>x.orderCode===code);if(!o)return;
+ const i=STATUS_FLOW.indexOf(o.status);if(i<0||i>=STATUS_FLOW.length-1)return;
+ o.status=STATUS_FLOW[i+1];saveOrders(orders);renderAll();toast(code+' → '+STATUS_LABEL[o.status])}
+function cancelFarmerOrder(code){const orders=getOrders();const o=orders.find(x=>x.orderCode===code);if(!o)return;
+ if(!confirm('Cancel order '+code+'? Stock will be restored.'))return;
+ const products=getProducts();o.items.forEach(i=>{const p=products.find(x=>x.id===i.productId);if(p)p.stock+=i.qty});
+ saveProducts(products);o.status='cancelled';saveOrders(orders);renderAll();toast('Order cancelled')}
+function setPreset(p){const now=new Date();let from,to,label;
+ if(p==='today'){from=startOfDay(now);to=endOfDay(now);label='Today'}
+ else if(p==='yesterday'){const y=new Date(now);y.setDate(y.getDate()-1);from=startOfDay(y);to=endOfDay(y);label='Yesterday'}
+ else if(p==='week'){from=startOfDay(new Date(now.getTime()-6*864e5));to=endOfDay(now);label='Last 7 days'}
+ else{from=new Date(now.getFullYear(),now.getMonth(),1);to=endOfDay(now);label='This month'}
+ reportRange={from,to,label,preset:p};
+ document.getElementById('reportDate').value=from.toISOString().slice(0,10);renderReports()}
+function setReportDate(v){if(!v)return;const d=new Date(v+'T00:00:00');
+ reportRange={from:startOfDay(d),to:endOfDay(d),label:fmtDate(d),preset:'date'};renderReports()}
+function reportData(){if(!reportRange)setPresetSilent();
+ const orders=getOrders().filter(o=>{const t=new Date(o.createdAt);return t>=reportRange.from&&t<=reportRange.to});
+ const valid=orders.filter(o=>o.status!=='cancelled');
+ const delivered=valid.filter(o=>o.status==='delivered');
+ const pending=valid.filter(o=>o.status!=='delivered');
+ const sold={};valid.forEach(o=>o.items.forEach(i=>{if(!sold[i.name])sold[i.name]={name:i.name,qty:0,unit:i.unit,amount:0};
+  sold[i.name].qty+=i.qty;sold[i.name].amount+=i.price*i.qty}));
+ return{orders,valid,
+  totalValue:valid.reduce((s,o)=>s+o.total,0),
+  deliveredEarnings:delivered.reduce((s,o)=>s+o.total,0),
+  pendingEarnings:pending.reduce((s,o)=>s+o.total,0),
+  deliveryFees:valid.reduce((s,o)=>s+(o.deliveryFee||0),0),
+  sold:Object.values(sold).sort((a,b)=>b.amount-a.amount)}}
+function setPresetSilent(){const now=new Date();
+ reportRange={from:startOfDay(now),to:endOfDay(now),label:'Today',preset:'today'}}
+function renderReports(){if(!reportRange)setPresetSilent();
+ document.querySelectorAll('#reportPresets .chip').forEach(c=>
+  c.classList.toggle('active',c.dataset.preset===reportRange.preset));
+ const d=reportData();
+ document.getElementById('reportRangeLabel').textContent=
+  reportRange.label+' • '+fmtDate(reportRange.from)+(reportRange.from.toDateString()!==reportRange.to.toDateString()?' – '+fmtDate(reportRange.to):'');
+ document.getElementById('reportStats').innerHTML=
+  stat('📦 Orders received',d.orders.length)+stat('🧾 Total order value',money(d.totalValue))
+  +stat('💰 Delivered earnings',money(d.deliveredEarnings))
+  +stat('⏳ Pending earnings',money(d.pendingEarnings))
+  +stat('🚚 Delivery fees',money(d.deliveryFees));
+ document.getElementById('reportOrders').innerHTML=d.orders.length?d.orders.map(orderSummaryHTML).join('')
+  :'<p style="color:var(--muted)">No orders in this period.</p>';
+ const maxAmt=Math.max(1,...d.sold.map(s=>s.amount));
+ document.getElementById('reportSold').innerHTML=d.sold.length?d.sold.map(s=>
+  '<div class="barRow"><span>'+esc(s.name)+'</span><span class="bar"><i style="width:'+Math.round(s.amount/maxAmt*100)+'%"></i></span>'
+  +'<b>'+s.qty+' '+esc(s.unit)+' • '+money(s.amount)+'</b></div>').join('')
+  :'<p style="color:var(--muted)">Nothing sold in this period.</p>';
+ const products=getProducts();let stockValue=0;
+ const rows=products.map(p=>{const soldQty=(d.sold.find(s=>s.name===p.name)||{}).qty||0;
+  const val=p.price*p.stock;stockValue+=val;
+  return '<tr><td>'+esc(p.emoji||'🌿')+' <b>'+esc(p.name)+'</b></td><td>'+soldQty+' '+esc(p.unit)+'</td>'
+  +'<td>'+p.stock+' '+esc(p.unit)+(p.stock<=20?' <span class="badge low">Low</span>':'')+'</td>'
+  +'<td>'+money(p.price)+'</td><td><b>'+money(val)+'</b></td></tr>'}).join('');
+ document.getElementById('reportStock').innerHTML='<table><thead><tr><th>Product</th><th>Sold (period)</th><th>Current stock</th><th>Price</th><th>Stock value</th></tr></thead><tbody>'
+  +rows+'</tbody></table><p><b>Total stock value: '+money(stockValue)+'</b></p>'}
+function downloadCSV(){const d=reportData();const products=getProducts();
+ const lines=[['Farm2House Farmer Report',reportRange.label],['From',reportRange.from.toISOString()],['To',reportRange.to.toISOString()],[],
+ ['Orders received',d.orders.length],['Total order value',d.totalValue],['Delivered earnings',d.deliveredEarnings],
+ ['Pending earnings',d.pendingEarnings],['Delivery fees',d.deliveryFees],[],
+ ['Order Code','Customer','Phone','Items','Total','Status','Date']];
+ d.orders.forEach(o=>lines.push([o.orderCode,o.customerName,o.phone,
+  o.items.map(i=>i.name+' x'+i.qty).join('; '),o.total,STATUS_LABEL[o.status],o.createdAt]));
+ lines.push([],['Product','Sold Qty','Unit','Amount']);
+ d.sold.forEach(s=>lines.push([s.name,s.qty,s.unit,s.amount]));
+ lines.push([],['Product','Current Stock','Unit','Price','Stock Value']);
+ products.forEach(p=>lines.push([p.name,p.stock,p.unit,p.price,p.price*p.stock]));
+ const csv=lines.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='farm2house-report.csv';a.click();URL.revokeObjectURL(a.href);toast('Report downloaded ⬇')}
+function renderAll(){renderDashboard();renderFarmerProducts();renderFarmerOrders();renderReports()}
+window.renderAll=renderAll;
+document.getElementById('reportDate').value=new Date().toISOString().slice(0,10);
+setPresetSilent();renderAll();
+
+</script>
+</body>
+</html>
