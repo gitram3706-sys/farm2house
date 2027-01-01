@@ -154,6 +154,8 @@ input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);
 </nav>
 <div id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 
 const F2H_KEYS={products:'f2h_products',orders:'f2h_orders',cart:'f2h_cart'};
@@ -174,18 +176,40 @@ const STATUS_FLOW=['placed','confirmed','packed','out_for_delivery','delivered']
 const STATUS_LABEL={placed:'Placed',confirmed:'Confirmed by Farmer',packed:'Packed',out_for_delivery:'Out for Delivery',delivered:'Delivered',cancelled:'Cancelled'};
 function loadJSON(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
 function saveJSON(k,v){localStorage.setItem(k,JSON.stringify(v))}
-function getProducts(){let p=loadJSON(F2H_KEYS.products,null);if(!Array.isArray(p)||!p.length){p=JSON.parse(JSON.stringify(F2H_SEED));saveJSON(F2H_KEYS.products,p)}return p}
-function saveProducts(p){saveJSON(F2H_KEYS.products,p)}
-function getOrders(){const o=loadJSON(F2H_KEYS.orders,[]);return Array.isArray(o)?o:[]}
-function saveOrders(o){saveJSON(F2H_KEYS.orders,o)}
 function getCart(){const c=loadJSON(F2H_KEYS.cart,{});return c&&typeof c==='object'?c:{}}
 function saveCart(c){saveJSON(F2H_KEYS.cart,c)}
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function orderCode(){return 'F2H-'+Math.floor(1000+Math.random()*9000)}
 let toastTimer=null;
-function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
-window.addEventListener('storage',e=>{if(Object.values(F2H_KEYS).includes(e.key)&&typeof window.renderAll==='function')window.renderAll()});
+function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3600)}
+const firebaseConfig={apiKey:'AIzaSyCEvr5ydNNI12px0UvZ4dt3TzTFfCksEmw',authDomain:'farm2house-e377f.firebaseapp.com',projectId:'farm2house-e377f',storageBucket:'farm2house-e377f.firebasestorage.app',messagingSenderId:'723380335190',appId:'1:723380335190:web:0a6f22fbe0d9840d7c01f7'};
+let db=null,PRODUCTS=[],ORDERS=[],FB_READY=false;
+try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){console.error(e)}
+function fbError(e){console.error(e);toast('⚠️ Firebase connection failed. Check internet and try again.')}
+function docIdFor(p){return p&&p.docId?p.docId:'p'+(p&&p.id)}
+function getProducts(){return PRODUCTS.filter(p=>p.active!==false)}
+function getOrders(){return ORDERS}
+async function seedProducts(){if(!db)return;
+ const checks=await Promise.all(F2H_SEED.map(s=>db.collection('products').doc('p'+s.id).get()));
+ const batch=db.batch();let missing=0;
+ checks.forEach((snap,i)=>{if(!snap.exists){batch.set(db.collection('products').doc('p'+F2H_SEED[i].id),{...F2H_SEED[i],active:true});missing++}});
+ if(missing)await batch.commit()}
+function initFirebase(){if(!db){fbError(new Error('Firebase SDK failed to load'));return}
+ seedProducts().catch(fbError);
+ db.collection('products').onSnapshot(snap=>{PRODUCTS=snap.docs.map(d=>({docId:d.id,...d.data()}))
+  .sort((a,b)=>(a.id||0)-(b.id||0));FB_READY=true;if(typeof window.renderAll==='function')window.renderAll()},
+  e=>fbError(e));
+ db.collection('orders').onSnapshot(snap=>{ORDERS=snap.docs.map(d=>({docId:d.id,...d.data()}))
+  .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));if(typeof window.renderAll==='function')window.renderAll()},
+  e=>fbError(e))}
+async function restoreStockAndCancel(code){const ref=db.collection('orders').doc(code);
+ await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error('Order not found');
+  const o=snap.data();if(o.status==='cancelled')return;
+  for(const i of o.items||[]){const pref=db.collection('products').doc(i.productDocId||('p'+i.productId));
+   const ps=await tx.get(pref);if(ps.exists)tx.update(pref,{stock:(ps.data().stock||0)+i.qty})}
+  tx.update(ref,{status:'cancelled',updatedAt:new Date().toISOString()})})}
+
 
 
 let orderFilter='all';
@@ -230,8 +254,12 @@ function renderFarmerProducts(){const products=getProducts();
  +'<button class="btn danger" onclick="deleteProduct('+p.id+')">🗑 Delete</button></div>'
  +'</div></article>').join('')
  :'<div class="empty" style="grid-column:1/-1"><div class="big">🥬</div><h3>No products</h3><p>Add your first product.</p></div>'}
-function adjustStock(id,delta){const products=getProducts();const p=products.find(x=>x.id===id);if(!p)return;
- p.stock=Math.max(0,p.stock+delta);saveProducts(products);renderAll();toast(p.name+' stock: '+p.stock+' '+p.unit)}
+async function adjustStock(id,delta){const p=getProducts().find(x=>x.id===id);if(!p||!db)return;
+ try{const ref=db.collection('products').doc(docIdFor(p));let newStock=0;
+  await db.runTransaction(async tx=>{const snap=await tx.get(ref);
+   newStock=Math.max(0,(snap.data().stock||0)+delta);tx.update(ref,{stock:newStock})});
+  toast(p.name+' stock: '+newStock+' '+p.unit)}
+ catch(e){console.error(e);toast('⚠️ Stock update failed. Check internet.')}}
 function openProductForm(id){const p=id?getProducts().find(x=>x.id===id):null;
  document.getElementById('productFormTitle').textContent=p?'Edit Product':'Add Product';
  const set=(k,v)=>document.getElementById(k).value=v==null?'':v;
@@ -242,7 +270,7 @@ function openProductForm(id){const p=id?getProducts().find(x=>x.id===id):null;
  set('pfFreshness',p?p.freshness:'Harvested today');set('pfDesc',p?p.desc:'');
  document.getElementById('productModal').classList.add('open')}
 function closeProductForm(){document.getElementById('productModal').classList.remove('open')}
-function saveProduct(ev){ev.preventDefault();const products=getProducts();
+async function saveProduct(ev){ev.preventDefault();if(!db)return toast('⚠️ Firebase not connected');
  const id=document.getElementById('pfId').value;
  const data={name:document.getElementById('pfName').value.trim(),
   tamil:document.getElementById('pfTamil').value.trim(),
@@ -256,12 +284,18 @@ function saveProduct(ev){ev.preventDefault();const products=getProducts();
   freshness:document.getElementById('pfFreshness').value.trim(),
   desc:document.getElementById('pfDesc').value.trim()};
  if(!data.name)return toast('Enter product name');
- if(id){const p=products.find(x=>x.id==id);Object.assign(p,data);toast('Product updated ✅')}
- else{data.id=Date.now();products.unshift(data);toast('Product added — live on customer site ✅')}
- saveProducts(products);closeProductForm();renderAll()}
-function deleteProduct(id){const products=getProducts();const p=products.find(x=>x.id===id);
- if(!confirm('Delete '+(p?p.name:'product')+'?'))return;
- saveProducts(products.filter(x=>x.id!==id));renderAll();toast('Product deleted')}
+ try{
+  if(id){const p=getProducts().find(x=>x.id==id);
+   await db.collection('products').doc(docIdFor(p)).update({...data,active:true});toast('Product updated ✅')}
+  else{data.id=Date.now();data.active=true;
+   await db.collection('products').doc('p'+data.id).set(data);toast('Product added — live on customer site ✅')}
+  closeProductForm();
+ }catch(e){console.error(e);toast('⚠️ Save failed. Check internet and try again.')}}
+async function deleteProduct(id){const p=getProducts().find(x=>x.id===id);
+ if(!confirm('Remove '+(p?p.name:'product')+' from shop? (soft delete — hidden from customers)'))return;
+ try{await db.collection('products').doc(docIdFor(p)).update({active:false});
+  toast('Product removed from shop')}
+ catch(e){console.error(e);toast('⚠️ Remove failed. Check internet.')}}
 const ORDER_FILTERS=[['all','All'],['placed','New'],['active','In Progress'],['delivered','Delivered'],['cancelled','Cancelled']];
 function renderOrderChips(){document.getElementById('orderChips').innerHTML=ORDER_FILTERS.map(([k,l])=>
  '<button class="chip '+(orderFilter===k?'active':'')+'" onclick="orderFilter=\''+k+'\';renderFarmerOrders()">'+l+'</button>').join('')}
@@ -284,13 +318,15 @@ function renderFarmerOrders(){renderOrderChips();let orders=getOrders();
   +(nextActionLabel(o.status)?'<button class="btn" onclick="advanceOrder(\''+o.orderCode+'\')">'+nextActionLabel(o.status)+'</button>':'')
   +((o.status==='placed'||o.status==='confirmed')?'<button class="btn danger" onclick="cancelFarmerOrder(\''+o.orderCode+'\')">Cancel</button>':'')
   +'</div></article>').join('')}
-function advanceOrder(code){const orders=getOrders();const o=orders.find(x=>x.orderCode===code);if(!o)return;
+async function advanceOrder(code){const o=getOrders().find(x=>x.orderCode===code);if(!o||!db)return;
  const i=STATUS_FLOW.indexOf(o.status);if(i<0||i>=STATUS_FLOW.length-1)return;
- o.status=STATUS_FLOW[i+1];saveOrders(orders);renderAll();toast(code+' → '+STATUS_LABEL[o.status])}
-function cancelFarmerOrder(code){const orders=getOrders();const o=orders.find(x=>x.orderCode===code);if(!o)return;
- if(!confirm('Cancel order '+code+'? Stock will be restored.'))return;
- const products=getProducts();o.items.forEach(i=>{const p=products.find(x=>x.id===i.productId);if(p)p.stock+=i.qty});
- saveProducts(products);o.status='cancelled';saveOrders(orders);renderAll();toast('Order cancelled')}
+ try{await db.collection('orders').doc(o.docId||code)
+  .update({status:STATUS_FLOW[i+1],updatedAt:new Date().toISOString()});
+  toast(code+' → '+STATUS_LABEL[STATUS_FLOW[i+1]])}
+ catch(e){console.error(e);toast('⚠️ Status update failed. Check internet.')}}
+async function cancelFarmerOrder(code){if(!confirm('Cancel order '+code+'? Stock will be restored.'))return;
+ try{await restoreStockAndCancel(code);toast('Order cancelled, stock restored')}
+ catch(e){console.error(e);toast('⚠️ Cancel failed. Check internet.')}}
 function setPreset(p){const now=new Date();let from,to,label;
  if(p==='today'){from=startOfDay(now);to=endOfDay(now);label='Today'}
  else if(p==='yesterday'){const y=new Date(now);y.setDate(y.getDate()-1);from=startOfDay(y);to=endOfDay(y);label='Yesterday'}
@@ -358,7 +394,7 @@ function downloadCSV(){const d=reportData();const products=getProducts();
 function renderAll(){renderDashboard();renderFarmerProducts();renderFarmerOrders();renderReports()}
 window.renderAll=renderAll;
 document.getElementById('reportDate').value=new Date().toISOString().slice(0,10);
-setPresetSilent();renderAll();
+setPresetSilent();renderAll();initFirebase();
 
 </script>
 </body>
