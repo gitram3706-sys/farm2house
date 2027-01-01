@@ -137,6 +137,8 @@ input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);
 </nav>
 <div id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 
 const F2H_KEYS={products:'f2h_products',orders:'f2h_orders',cart:'f2h_cart'};
@@ -157,18 +159,40 @@ const STATUS_FLOW=['placed','confirmed','packed','out_for_delivery','delivered']
 const STATUS_LABEL={placed:'Placed',confirmed:'Confirmed by Farmer',packed:'Packed',out_for_delivery:'Out for Delivery',delivered:'Delivered',cancelled:'Cancelled'};
 function loadJSON(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
 function saveJSON(k,v){localStorage.setItem(k,JSON.stringify(v))}
-function getProducts(){let p=loadJSON(F2H_KEYS.products,null);if(!Array.isArray(p)||!p.length){p=JSON.parse(JSON.stringify(F2H_SEED));saveJSON(F2H_KEYS.products,p)}return p}
-function saveProducts(p){saveJSON(F2H_KEYS.products,p)}
-function getOrders(){const o=loadJSON(F2H_KEYS.orders,[]);return Array.isArray(o)?o:[]}
-function saveOrders(o){saveJSON(F2H_KEYS.orders,o)}
 function getCart(){const c=loadJSON(F2H_KEYS.cart,{});return c&&typeof c==='object'?c:{}}
 function saveCart(c){saveJSON(F2H_KEYS.cart,c)}
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function orderCode(){return 'F2H-'+Math.floor(1000+Math.random()*9000)}
 let toastTimer=null;
-function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
-window.addEventListener('storage',e=>{if(Object.values(F2H_KEYS).includes(e.key)&&typeof window.renderAll==='function')window.renderAll()});
+function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3600)}
+const firebaseConfig={apiKey:'AIzaSyCEvr5ydNNI12px0UvZ4dt3TzTFfCksEmw',authDomain:'farm2house-e377f.firebaseapp.com',projectId:'farm2house-e377f',storageBucket:'farm2house-e377f.firebasestorage.app',messagingSenderId:'723380335190',appId:'1:723380335190:web:0a6f22fbe0d9840d7c01f7'};
+let db=null,PRODUCTS=[],ORDERS=[],FB_READY=false;
+try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){console.error(e)}
+function fbError(e){console.error(e);toast('⚠️ Firebase connection failed. Check internet and try again.')}
+function docIdFor(p){return p&&p.docId?p.docId:'p'+(p&&p.id)}
+function getProducts(){return PRODUCTS.filter(p=>p.active!==false)}
+function getOrders(){return ORDERS}
+async function seedProducts(){if(!db)return;
+ const checks=await Promise.all(F2H_SEED.map(s=>db.collection('products').doc('p'+s.id).get()));
+ const batch=db.batch();let missing=0;
+ checks.forEach((snap,i)=>{if(!snap.exists){batch.set(db.collection('products').doc('p'+F2H_SEED[i].id),{...F2H_SEED[i],active:true});missing++}});
+ if(missing)await batch.commit()}
+function initFirebase(){if(!db){fbError(new Error('Firebase SDK failed to load'));return}
+ seedProducts().catch(fbError);
+ db.collection('products').onSnapshot(snap=>{PRODUCTS=snap.docs.map(d=>({docId:d.id,...d.data()}))
+  .sort((a,b)=>(a.id||0)-(b.id||0));FB_READY=true;if(typeof window.renderAll==='function')window.renderAll()},
+  e=>fbError(e));
+ db.collection('orders').onSnapshot(snap=>{ORDERS=snap.docs.map(d=>({docId:d.id,...d.data()}))
+  .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));if(typeof window.renderAll==='function')window.renderAll()},
+  e=>fbError(e))}
+async function restoreStockAndCancel(code){const ref=db.collection('orders').doc(code);
+ await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error('Order not found');
+  const o=snap.data();if(o.status==='cancelled')return;
+  for(const i of o.items||[]){const pref=db.collection('products').doc(i.productDocId||('p'+i.productId));
+   const ps=await tx.get(pref);if(ps.exists)tx.update(pref,{stock:(ps.data().stock||0)+i.qty})}
+  tx.update(ref,{status:'cancelled',updatedAt:new Date().toISOString()})})}
+
 
 
 let activeCat='All';
@@ -225,7 +249,7 @@ function openCart(){renderCart();document.getElementById('cartWrap').classList.a
 function closeCart(){document.getElementById('cartWrap').classList.remove('open')}
 function goCheckout(){if(!cartLines().length)return;closeCart();showView('checkout')}
 function renderCheckoutTotals(){document.getElementById('checkoutTotals').innerHTML=totalsHTML(cartTotals())}
-function placeOrder(ev){ev.preventDefault();
+async function placeOrder(ev){ev.preventDefault();
  const name=document.getElementById('coName').value.trim();
  const phone=document.getElementById('coPhone').value.replace(/\D/g,'').slice(-10);
  const address=document.getElementById('coAddress').value.trim();
@@ -233,15 +257,24 @@ function placeOrder(ev){ev.preventDefault();
  if(phone.length!==10)return toast('Please enter a valid 10-digit phone number');
  if(address.length<5)return toast('Please enter your delivery address');
  const t=cartTotals();if(!t.lines.length)return toast('Your basket is empty');
- const products=getProducts();
- for(const {p,qty} of t.lines){const cur=products.find(x=>x.id===p.id);
-  if(!cur||cur.stock<qty)return toast('Sorry, '+p.name+' stock changed. Please review your basket.')}
- t.lines.forEach(({p,qty})=>{products.find(x=>x.id===p.id).stock-=qty});saveProducts(products);
+ if(!db)return toast('⚠️ Firebase not connected. Try again.');
  const order={orderCode:orderCode(),customerName:name,phone,address,
   slot:document.getElementById('coSlot').value,payment:document.getElementById('coPayment').value,
-  items:t.lines.map(({p,qty})=>({productId:p.id,name:p.name,farmer:p.farmer,price:p.price,unit:p.unit,qty})),
+  items:t.lines.map(({p,qty})=>({productId:p.id,productDocId:docIdFor(p),name:p.name,farmer:p.farmer,price:p.price,unit:p.unit,qty})),
   subtotal:t.subtotal,deliveryFee:t.deliveryFee,total:t.total,status:'placed',createdAt:new Date().toISOString()};
- const orders=getOrders();orders.unshift(order);saveOrders(orders);saveCart({});
+ try{
+  await db.runTransaction(async tx=>{
+   const oref=db.collection('orders').doc(order.orderCode);
+   if((await tx.get(oref)).exists)throw new Error('Order code collision, please retry');
+   for(const {p,qty} of t.lines){const pref=db.collection('products').doc(docIdFor(p));
+    const ps=await tx.get(pref);
+    if(!ps.exists||ps.data().active===false||(ps.data().stock||0)<qty)
+     throw new Error('Sorry, '+p.name+' stock changed. Please review your basket.');
+    tx.update(pref,{stock:ps.data().stock-qty})}
+   tx.set(oref,order)});
+ }catch(e){console.error(e);return toast('⚠️ '+(e.message||'Order failed. Check internet and try again.'))}
+ const mine=loadJSON('f2h_my_order_codes',[]);mine.unshift(order.orderCode);
+ saveJSON('f2h_my_order_codes',mine.slice(0,50));localStorage.setItem('f2h_my_phone',phone);saveCart({});
  document.getElementById('confirmBox').innerHTML='<div style="font-size:64px">🎉</div><h2>Order placed!</h2>'
   +'<p>Order ID <b>'+order.orderCode+'</b> • Total <b>'+money(order.total)+'</b><br>Delivery: '+esc(order.slot)+' • '+esc(order.payment)+'</p>'
   +'<p style="color:var(--muted)">The farmer has received your order. Track it in My Orders.</p>'
@@ -251,7 +284,8 @@ function timelineHTML(order){if(order.status==='cancelled')return '<p><span clas
  const idx=STATUS_FLOW.indexOf(order.status);
  return '<div class="timeline">'+STATUS_FLOW.map((s,i)=>
  '<div class="step '+(i<=idx?'done':'')+'">'+STATUS_LABEL[s]+'</div>').join('')+'</div>'}
-function renderOrders(){const orders=getOrders();const box=document.getElementById('ordersList');
+function renderOrders(){const mine=loadJSON('f2h_my_order_codes',[]);const myPhone=localStorage.getItem('f2h_my_phone')||'';
+ const orders=getOrders().filter(o=>mine.includes(o.orderCode)||(myPhone&&o.phone===myPhone));const box=document.getElementById('ordersList');
  if(!orders.length){box.innerHTML='<div class="empty"><div class="big">📦</div><h3>No orders yet</h3><p>Your orders will appear here.</p><button class="btn" onclick="showView(\'shop\')">Start Shopping</button></div>';return}
  box.innerHTML=orders.map(o=>'<article class="orderCard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">'
   +'<b>'+esc(o.orderCode)+'</b><span class="badge status">'+STATUS_LABEL[o.status]+'</span></div>'
@@ -261,13 +295,12 @@ function renderOrders(){const orders=getOrders();const box=document.getElementBy
   +'<div style="display:flex;justify-content:space-between;align-items:center"><span>Subtotal '+money(o.subtotal)+' + Delivery '+(o.deliveryFee?money(o.deliveryFee):'FREE')+'</span><b style="font-size:19px">'+money(o.total)+'</b></div>'
   +((o.status==='placed'||o.status==='confirmed')?'<div class="actions"><button class="btn danger" onclick="cancelOrder(\''+o.orderCode+'\')">Cancel Order</button></div>':'')
   +'</article>').join('')}
-function cancelOrder(code){const orders=getOrders();const o=orders.find(x=>x.orderCode===code);if(!o)return;
- if(!confirm('Cancel order '+code+'?'))return;
- const products=getProducts();o.items.forEach(i=>{const p=products.find(x=>x.id===i.productId);if(p)p.stock+=i.qty});
- saveProducts(products);o.status='cancelled';saveOrders(orders);renderAll();toast('Order cancelled, stock restored')}
+async function cancelOrder(code){if(!confirm('Cancel order '+code+'?'))return;
+ try{await restoreStockAndCancel(code);toast('Order cancelled, stock restored')}
+ catch(e){console.error(e);toast('⚠️ Cancel failed. Check internet and try again.')}}
 function renderAll(){renderChips();renderProducts();renderCart();renderOrders();
  if(document.getElementById('view-checkout').classList.contains('active'))renderCheckoutTotals()}
-window.renderAll=renderAll;renderAll();
+window.renderAll=renderAll;renderAll();initFirebase();
 
 </script>
 </body>
